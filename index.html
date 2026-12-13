@@ -78,6 +78,17 @@ h2 { font-size:1.13rem; line-height:1.25; letter-spacing:-.025em; }
 .activity ol { margin-bottom:0; padding-left:1.35rem; }
 .concept { padding:12px 14px; border-left:3px solid var(--sky); border-radius:0 8px 8px 0; background:#172437; }
 .concept p { margin-top:5px; }
+.sketch { margin-top:13px; padding:10px 11px; border:1px solid var(--line); border-radius:9px; background:#141f30; }
+.sketch canvas { display:block; width:100%; height:auto; margin-top:5px; border-radius:6px; background:#0b1524; }
+.sketch figcaption { margin-top:5px; color:var(--muted); font-size:.84rem; }
+.heft { margin-bottom:11px; padding:11px 13px; border:1px solid #536e87; border-radius:9px; background:#152133; }
+.heft ol { margin:7px 0 0; padding-left:1.28rem; font-size:.88rem; }
+.heft li + li { margin-top:4px; }
+.heft-check { margin-top:9px; padding-top:7px; border-top:1px solid var(--line); font-size:.87rem; }
+.heft-check h3 { font-size:.91rem; }
+.heft-check p + p { margin-top:4px; }
+.heft-check td,.heft-check th { padding-inline:5px; }
+.finale { grid-column:1/-1; margin:0; border-left-color:var(--acid); background:linear-gradient(112deg,#183029,#172437 80%); }
 .axes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 14px; margin-top:8px; }
 .axes section { border-top:2px solid #5689a4; padding-top:5px; }
 .axes section + section { border-color:#b68268; }
@@ -229,9 +240,22 @@ footer,main > noscript { grid-column:2; color:var(--muted); font-size:.81rem; }
           </form>
         </section>
         <div id="lab-before"></div>
+        <figure class="sketch" id="sketch" hidden>
+          <h2 id="sketch-title"></h2>
+          <canvas id="heft-sketch" width="960" height="488" role="img" aria-labelledby="sketch-title" aria-describedby="sketch-caption">Die Beschreibung steht unter der Skizze.</canvas>
+          <figcaption id="sketch-caption"></figcaption>
+        </figure>
         <section id="observations" class="activity" hidden></section>
       </div>
       <div class="task-pane">
+        <section class="heft" id="heft" aria-labelledby="heft-title">
+          <h2 id="heft-title">Ins Heft</h2>
+          <ol id="heft-steps"></ol>
+          <div class="heft-check" id="heft-check" hidden>
+            <h3>Abgleich nach der Rechnung</h3>
+            <div id="heft-solution"></div>
+          </div>
+        </section>
         <form id="exercise" aria-labelledby="task-title" novalidate>
           <h2 id="task-title"></h2>
           <p class="task" id="task"></p>
@@ -263,12 +287,13 @@ footer,main > noscript { grid-column:2; color:var(--muted); font-size:.81rem; }
               <button class="secondary" id="play" type="button">▶ Versuch abspielen</button>
               <button class="secondary" id="step-time" type="button" hidden>Zeitschritt →</button>
               <button class="secondary" id="apex" type="button" hidden>Zum Scheitelpunkt ↑</button>
+              <button class="secondary" id="landing-layout" type="button" hidden>Landezone näher rücken</button>
               <output id="lab-time" aria-label="Modellzeit" aria-live="off" hidden></output>
             </div>
           </section>
         </div>
-        <section id="debrief" class="activity concept" hidden></section>
       </div>
+      <section id="debrief" class="concept finale" hidden></section>
     </div>
   </article>
   <footer>Für alle Rechnungen gilt g = 9,81 m/s². Luftwiderstand wird im Modell vernachlässigt.</footer>
@@ -279,7 +304,7 @@ footer,main > noscript { grid-column:2; color:var(--muted); font-size:.81rem; }
 const g = 9.81;
 const tableHeight = .80;
 const targetDistance = .90;
-const snow = { speed: 6.4, angle: 15, height: 1.2, landingStart: 4.5 };
+const snow = { speed: 6.4, angle: 15, height: 1.2, landingStart: 4.5, revisedStart: 4 };
 const measured = { speeds: [1.4, 2.2], times: [.10, .25] };
 const format = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
 const formatTick = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format;
@@ -297,6 +322,8 @@ function flightModel(height, speed, degrees = 0) {
 
 const tableTime = flightModel(tableHeight, 0).time;
 const jump = flightModel(snow.height, snow.speed, snow.angle);
+const originalGap = snow.landingStart - jump.distance;
+const revisedMargin = jump.distance - snow.revisedStart;
 const field = (label, unit, value) => ({ label, unit, value });
 const stations = [
   {
@@ -304,6 +331,12 @@ const stations = [
     context: '<p>23,04 km/h am Absprung. Die Landezone beginnt in 4,50 m Abstand. Mika wartet, Liv misst und ihr rechnet.</p>',
     radio: [['Mika', 'Könnt ihr mir vorher sagen, dass es reicht?'], ['Liv', 'Vorher ja. Dass es reicht, sehen wir dann.']],
     facts: [['Tempo am Absprung', '23,04 km/h'], ['Winkel der Rampe', '15°'], ['Höhenunterschied', '1,20 m'], ['Beginn der Landezone', '4,50 m']],
+    sketch: 'ramp',
+    heft: {
+      title: '1 · Der Snowboardsprung',
+      steps: ['<b>Skizze:</b> Zeichne Rampe, Landehöhe und Zielzone wie in der Vorlage. Beschrifte h, α und x<sub>Z</sub>. Zeichne den Pfeil für v₀ ein.', '<b>Rechnung:</b> Wandle 23,04 km/h in m/s um. Schreibe den Umrechnungsfaktor und beide Einheiten hin.'],
+      check: '<p class="formula">23,04 km/h = 23,04 · (1 000 m / 3 600 s) = 6,40 m/s</p>'
+    },
     activity: '<div class="concept"><h2>Was bestimmt den Landepunkt?</h2><p>Schaut euch den Sprung im Bild an. Nach dem Absprung bewegt sich Mika gleichzeitig nach vorne und nach oben. Sammelt zwei Größen, die für die Landung wichtig sein könnten. Danach wechselt ihr ins Tischlabor, wo ihr die Bewegungen einzeln untersuchen könnt.</p></div>',
     taskTitle: 'Startwert für das Modell', task: 'Rechne das angezeigte Absprungtempo in Meter pro Sekunde um.',
     fields: [field('Absprungtempo', 'm/s', snow.speed)],
@@ -315,6 +348,12 @@ const stations = [
     context: '<p>Eine Kugel rollt waagerecht vom Tisch. Wenn sie schneller startet, bleibt sie dann länger in der Luft oder fliegt sie in derselben Zeit weiter? Leg dich vor dem Versuch fest.</p>',
     radio: [['Mika', 'Schneller, also länger in der Luft. Das spüre ich.'], ['Liv', 'Schreib es als Hypothese hin. Dann klingt es direkt weniger nach Gewissheit.']],
     activity: '<h2>Messung A</h2><p>Die Kugel verlässt die Tischkante waagerecht mit <strong>2,00 m/s</strong>, ist <strong>0,40 s</strong> in der Luft und landet <strong>0,80 m</strong> entfernt. Für Versuch B bleibt die Tischhöhe gleich. Das Starttempo steigt auf <strong>3,00 m/s</strong>.</p>',
+    sketch: 'prediction',
+    heft: {
+      title: '2 · Meine Hypothese',
+      steps: ['<b>Skizze:</b> Zeichne Tischkante, Boden und zwei unterschiedlich lange waagerechte Startpfeile A und B. Markiere für beide dieselbe Höhe h.', '<b>Tabelle:</b> Lege vier Spalten an: Versuch | v₀ in m/s | t in s | x in m. Trage in A die gegebenen Werte ein und in B deine Vorhersage.', '<b>Rechnung und Satz:</b> Berechne die Wurfweite von B. Begründe darunter in einem Satz, warum du diese Flugzeit erwartest.'],
+      check: '<table><thead><tr><th scope="col">Versuch</th><th scope="col">v₀ (m/s)</th><th scope="col">t (s)</th><th scope="col">x (m)</th></tr></thead><tbody><tr><th scope="row">A</th><td>2,00</td><td>0,40</td><td>0,80</td></tr><tr><th scope="row">B</th><td>3,00</td><td>0,40</td><td>1,20</td></tr></tbody></table><p class="formula">x<sub>B</sub> = v<sub>0,B</sub> · t = 3,00 m/s · 0,40 s = 1,20 m</p>'
+    },
     notebook: { title: 'Hypothese festhalten', prompt: 'Was ändert sich deiner Vermutung nach bei Flugzeit und Wurfweite? Begründe deinen Tipp in einem Satz.', fields: [['prediction', 'Meine Vermutung']] },
     taskTitle: 'Vorhersage für Versuch B', task: 'Gib deine erwartete Flugzeit und Wurfweite für den zweiten Versuch an. Berechne die Weite aus deiner vorhergesagten Flugzeit.',
     fields: [field('Flugzeit bei 3,00 m/s', 's', .4), field('Wurfweite bei 3,00 m/s', 'm', 1.2)],
@@ -326,9 +365,15 @@ const stations = [
     context: '<p>Das Testteam will wissen, ob mehr Tempo die Flugzeit verändert. Du hast einen Tisch, eine Kugel und einfache Hilfsmittel aus dem Klassenraum. Wie kannst du die Streitfrage aus Station 2 mit einem eigenen Versuch klären?</p>',
     radio: [['Mika', 'Ein Durchgang reicht doch.'], ['Liv', 'Klar. Wenn wir statt eines Ergebnisses eine Anekdote brauchen.']],
     notebook: {
-      title: 'Dein Handversuch', prompt: 'Skizziere einen fairen Vergleich. Wenn Material da ist, führe deinen Versuch durch. Vergleiche deine Beobachtung danach mit dem Modell.',
+      title: 'Dein Handversuch', prompt: 'Schreibe „3 · Handversuch“ ins Heft und skizziere deinen Aufbau. Notiere, was du veränderst, was gleich bleibt und woran du das Ergebnis erkennst. Wenn Material da ist, führe den Versuch durch. Halte hier die Stichpunkte fest, bevor du mit dem Modell vergleichst.',
       fields: [['setup', 'Was brauchst du und wie baust du auf?'], ['variables', 'Was änderst du und was bleibt gleich?'], ['criterion', 'Wie erkennst du, ob sich die Flugzeit ändert?']],
       plan: true
+    },
+    sketch: 'compare',
+    heft: {
+      title: '3 · Handversuch auswerten',
+      steps: ['<b>Skizze:</b> Ergänze unter deinem eigenen Aufbau die Modellskizze mit beiden Flugbahnen. Markiere ein Zeitpunktepaar auf gleicher Höhe und die beiden Auftreffpunkte.', '<b>Rechnung:</b> Notiere für A und B jeweils Δx, Δt und das Ergebnis für vₓ. Nutze die beiden Zeitpunkte aus der Messwerttabelle.', '<b>Erkenntnis:</b> Notiere, was du bei der Flugzeit und bei der Weite beobachtest. Kennzeichne, ob du den Handversuch oder das Modell beobachtet hast.'],
+      check: `<p class="formula">Δt = 0,25 s − 0,10 s = 0,15 s</p><p class="formula">v<sub>x,A</sub> = (0,35 m − 0,14 m) / 0,15 s = ${format(measured.speeds[0])} m/s</p><p class="formula">v<sub>x,B</sub> = (0,55 m − 0,22 m) / 0,15 s = ${format(measured.speeds[1])} m/s</p><p>Im Modell treffen beide gleichzeitig auf. B fliegt weiter.</p>`
     },
     observations: `<h2>Beobachten und auswerten</h2><p>Spiele den Modellversuch ab. Schalte dann zwischen Flugbahn, x(t) und y(t) um, um denselben Zeitpunkt in allen Ansichten zu vergleichen. Wie erkennst du in y(t), wann eine Kugel den Boden erreicht?</p>
       <details><summary>Beobachtung notieren</summary><div class="notes"><label for="observation">Was stützt deine Vermutung oder spricht gegen sie?<textarea id="observation" data-note="observation" rows="2" maxlength="1600"></textarea></label></div></details>
@@ -353,6 +398,12 @@ const stations = [
       <p>Die schnellere Kugel aus dem Versuch ist bei gleicher Starthöhe nach derselben Zeit am Boden. In dieser gemeinsamen Flugzeit legt sie waagerecht mehr Strecke zurück.</p>
     </div>
     <details><summary>Deinen Handversuch zum Zielwurf erweitern</summary><p>Miss eure Tischhöhe und wähle eine Zielmarkierung. Überlege, wie du das Tempo an der Kante abschätzen und einstellen kannst. Berechne deinen Zielwurf für euren Aufbau, teste ihn und vergleiche vorhergesagten und gemessenen Auftreffpunkt.</p></details>`,
+    sketch: 'separation',
+    heft: {
+      title: '4 · Unabhängigkeitsprinzip',
+      steps: ['<b>Skizze:</b> Zeichne Tischkante, x- und y-Achse, Flugbahn und Ziel. Übertrage einen Punkt P mit gestrichelten Linien auf beide Achsen und beschrifte x(t) und y(t).', '<b>Merksatz und Formeln:</b> Erkläre in einem Satz, warum die Flugzeit beim waagerechten Wurf von der Höhe abhängt. Notiere x(t) und y(t) aus dem Merkkasten.', '<b>Rechnung:</b> Setze y(t) = 0, berechne die Fallzeit und dann das nötige Starttempo. Schreibe die Gleichungen jeweils mit eingesetzten Werten und Einheiten.'],
+      check: `<p class="formula">t = √(2h/g) = √(2 · 0,80 m / 9,81 m/s²) ≈ ${format(tableTime)} s</p><p class="formula">v₀ = x<sub>Z</sub>/t = 0,90 m/√(2h/g) ≈ ${format(targetDistance / tableTime)} m/s</p><p>Die beiden Teilbewegungen laufen gleichzeitig. Bei waagerechtem Start bestimmt die Fallhöhe die Flugzeit.</p>`
+    },
     taskTitle: 'Zielwurf vorausberechnen', task: 'Berechne zuerst die Fallzeit aus der Tischhöhe und dann das notwendige Tempo an der Kante. Anschließend kannst du dein eingegebenes Tempo in der Simulation testen.',
     fields: [field('Flugzeit', 's', tableTime), field('Tempo an der Tischkante', 'm/s', targetDistance / tableTime)],
     hint: '<p>Die Höhenachse zeigt nach oben. Der Boden liegt bei y = 0. Setze dort an und löse die erste Gleichung nach t und die zweite nach v₀ auf.</p><p><span class="formula">y(t) = h − ½gt²</span><span class="formula">x(t) = v₀ · t</span></p>',
@@ -363,6 +414,12 @@ const stations = [
     context: '<p>Die Rampe zeigt 15° nach oben. Gib einen Tipp ab, wie sich Mika am höchsten Punkt bewegt. Prüfe ihn anschließend im Vektormodell.</p>',
     radio: [['Mika', 'Am höchsten Punkt stehe ich still. Screenshot beweist’s.'], ['Liv', 'Auf dem Screenshot steht sogar der Schneesturm still.']],
     trig: true,
+    sketch: 'components',
+    heft: {
+      title: '5 · Schiefer Wurf',
+      steps: ['<b>Skizze:</b> Zeichne am Start das Geschwindigkeitsdreieck mit v₀, v₀ₓ, v₀ᵧ und α. Zeichne daneben den Pfeil vₓ am Scheitelpunkt S und markiere die Beschleunigung nach unten.', '<b>Formeln:</b> Notiere sin(α) = Gegenkathete/Hypotenuse und cos(α) = Ankathete/Hypotenuse. Halte fest, welche Kathete bei Mikas 15°-Winkel zu welcher Komponente gehört.', '<b>Rechnung:</b> Berechne v₀ₓ, v₀ᵧ und die Zeit t<sub>S</sub> bis zum höchsten Punkt. Schreibe dazu, warum dort vᵧ = 0 gilt.'],
+      check: `<p class="formula">v₀ₓ = 6,40 m/s · cos(15°) ≈ ${format(jump.vx)} m/s</p><p class="formula">v₀ᵧ = 6,40 m/s · sin(15°) ≈ ${format(jump.vy)} m/s</p><p class="formula">vᵧ(t) = v₀ᵧ − gt. Aus vᵧ(t<sub>S</sub>) = 0 folgt t<sub>S</sub> = v₀ᵧ/g ≈ ${format(jump.vy / g)} s.</p>`
+    },
     activity: '<div class="concept"><h2>Vom waagerechten zum schiefen Wurf</h2><p>Die Kante im Tischlabor gab der Kugel nur Tempo nach vorne. Auf der Rampe startet Mika mit <strong>6,40 m/s bei 15°</strong> und hat auch eine Geschwindigkeit nach oben. Wiederhole unten Sinus und Kosinus, um den Startpfeil zu zerlegen. Die Schwerkraft ändert während des Flugs nur den senkrechten Anteil.</p></div>',
     taskTitle: 'Komponenten und Scheitelpunkt', task: 'Berechne beide Komponenten der Absprunggeschwindigkeit und den Zeitpunkt, zu dem Mika den höchsten Punkt erreicht.',
     fields: [field('Waagerechte Komponente v₀ₓ', 'm/s', jump.vx), field('Senkrechte Komponente v₀ᵧ', 'm/s', jump.vy), field('Zeit bis zum Scheitelpunkt', 's', jump.vy / g)],
@@ -374,13 +431,19 @@ const stations = [
     context: '<p>Setze den Ursprung für x an die Rampenkante und y = 0 auf die Höhe der Landezone. Der Absprung liegt 1,20 m höher. Die Landezone beginnt bei x = 4,50 m. Berechne, bei welchem x Mika die Höhe y = 0 erreicht.</p>',
     radio: [['Mika', 'Vier Meter irgendwas klingt gut.'], ['Liv', 'Die Landezone hat leider eine ziemlich genaue Adresse.']],
     facts: [['Tempo', '6,40 m/s'], ['Winkel', '15°'], ['Starthöhe', '1,20 m'], ['Landezone ab', '4,50 m']],
+    sketch: 'landing',
+    heft: {
+      title: '6 · Entscheidung für den Snowpark',
+      steps: ['<b>Skizze:</b> Zeichne die Flugbahn bis y = 0. Markiere deinen berechneten Punkt x<sub>L</sub> und den ursprünglichen Beginn der Landezone x<sub>Z</sub>.', '<b>Rechnung:</b> Schreibe beide Ortsgleichungen auf. Löse y(t) = 0 für die positive Flugzeit, setze sie in x(t) ein und berechne den Abstand zur Landezone.', '<b>Entscheidung:</b> Schreibe, ob der erste Modellflug reicht. Ergänze nach dem Umbau, um wie viele Zentimeter die Landezone verschoben wurde und wie weit der Landepunkt jetzt hinter dem Zonenbeginn liegt. Nenne eine Modellgrenze.'],
+      check: `<p class="formula">0 = y(t<sub>L</sub>) = 1,20 m + (6,40 m/s · sin 15°) · t<sub>L</sub> − ½ · 9,81 m/s² · t<sub>L</sub>²</p><p class="formula">t<sub>L</sub> = (v₀ᵧ + √(v₀ᵧ² + 2gh))/g ≈ ${format(jump.time)} s</p><p class="formula">x<sub>L</sub> = v₀ₓ · t<sub>L</sub> = (6,40 m/s · cos 15°) · t<sub>L</sub> ≈ ${format(jump.distance)} m</p><p class="formula">x<sub>Z</sub> − x<sub>L</sub> ≈ ${format(originalGap)} m. Der erste Sprung ist im Modell zu kurz.</p>`
+    },
     activity: '<div class="concept"><h2>Zwei Teilbewegungen, ein Landepunkt</h2><p>Die senkrechte Gleichung liefert die Zeit bis zur Höhe der Landezone. Die waagerechte Gleichung liefert mit genau dieser Zeit die zurückgelegte Strecke. Verbinde die beiden Rechnungen wie beim Zielwurf.</p></div>',
     taskTitle: 'Flugzeit und Weite bestimmen', task: 'Berechne die gesamte Flugzeit und den horizontalen Landepunkt. Vergleiche die Weite mit dem Beginn der Landezone.',
     fields: [field('Gesamte Flugzeit', 's', jump.time), field('Horizontale Weite', 'm', jump.distance)],
     decision: { question: 'Was ergibt dein Vergleich?', options: ['Mika erreicht im Modell die Landezone.', 'Mika erreicht im Modell die Landezone nicht.'], correct: jump.distance >= snow.landingStart ? 0 : 1 },
     hint: '<p>Setze y(t) = 0 und löse die quadratische Gleichung. Für die Landung zählt die positive Zeit. Berechne dann x(t).</p><p><span class="formula">y(t) = h + v₀ᵧ · t − ½gt²</span><span class="formula">x(t) = v₀ₓ · t</span></p>',
-    success: 'Lernpfad abgeschlossen. Spiele den berechneten Modellflug ab und gib Mika eine kurze Rückmeldung.', lab: 'landing',
-    debrief: `<h2>Funkspruch an Mika</h2><p>Die Modellbahn erreicht die Landehöhe etwa ${Math.round((snow.landingStart - jump.distance) * 100)} cm vor Beginn der Landezone.</p><div class="radio" role="group" aria-label="Funkdialog"><p><b>Mika</b><span>Kannst du auf 4,50 m runden?</span></p><p><b>Liv</b><span>Nur wenn der Schnee mitrundet.</span></p></div><p>Erkläre in zwei Sätzen, wie du das berechnet hast und welchen Einfluss auf einen echten Sprung das Modell auslässt.</p><div class="notes"><label for="dispatch">Deine Rückmeldung<textarea id="dispatch" data-note="dispatch" rows="2" maxlength="1600"></textarea></label></div>`
+    success: 'Die Rechnung steht. Jetzt könnt ihr den ersten Sprung und Livs Umbau im Modell vergleichen.', lab: 'landing',
+    debrief: `<h2>Finale · Liv verschiebt die Landefläche</h2><p>Mikas erste Flugbahn erreicht die Landehöhe etwa ${Math.round(originalGap * 100)} cm vor der Landezone. Liv stoppt den Test im virtuellen Snowpark und zieht den Beginn der Landezone von ${format(snow.landingStart)} m auf ${format(snow.revisedStart)} m vor. Die Höhe der Landefläche, der Rampenwinkel und Mikas Absprungtempo bleiben gleich.</p><p>Spiele den ersten Modellflug ab. Wähle dann <strong>Landezone näher rücken</strong> und spiele den Flug erneut ab. Mika erreicht die Landehöhe wieder bei ${format(jump.distance)} m, diesmal rund ${Math.round(revisedMargin * 100)} cm hinter dem neuen Zonenbeginn. Das Testteam hat seine Variante für den virtuellen Snowpark gefunden.</p><div class="radio" role="group" aria-label="Funkdialog"><p><b>Mika</b><span>Ich dachte, ich muss schneller werden.</span></p><p><b>Liv</b><span>Heute reicht es, wenn die Landefläche schneller da ist.</span></p></div><div class="notes"><label for="dispatch">Funkspruch fürs Testteam · Begründe in zwei Sätzen, warum der Umbau im Modell funktioniert. Nenne eine Modellgrenze.<textarea id="dispatch" data-note="dispatch" rows="2" maxlength="1600"></textarea></label></div>`
   }
 ];
 
@@ -472,14 +535,21 @@ function updateDebrief(station, record) {
   fillNotes('debrief');
 }
 
+function updateHeftCheck(station, record) {
+  $('heft-check').hidden = !record;
+  $('heft-solution').innerHTML = record ? station.heft.check : '';
+}
+
 function showPractice(station, record) {
   const ready = !station.notebook?.plan || notes.planReady || Boolean(record);
   $('workbench').toggleAttribute('data-plan-pending', !ready);
   $('exercise').hidden = !ready;
+  $('heft').hidden = !ready;
   $('observations').hidden = !ready || !station.observations;
   $('observations').innerHTML = ready ? station.observations || '' : '';
   fillNotes('observations');
   configureExperiment(ready ? station.lab : null, record);
+  updateSketch(ready ? station.sketch : null, Boolean(record));
 }
 
 function lastUnlocked() {
@@ -552,6 +622,9 @@ function showStation(index) {
   showNotebook(station.notebook);
   $('task-title').textContent = station.taskTitle;
   $('task').textContent = station.task;
+  $('heft-title').textContent = `Ins Heft · ${station.heft.title}`;
+  $('heft-steps').innerHTML = station.heft.steps.map(step => `<li>${step}</li>`).join('');
+  updateHeftCheck(station, record);
   $('hint-body').innerHTML = station.hint;
   $('hint').open = false;
   $('fields').innerHTML = station.fields.map((item, i) => `<label class="field" for="answer-${i}">${item.label}<span class="entry"><input type="text" inputmode="decimal" id="answer-${i}" autocomplete="off" required aria-describedby="rounding" maxlength="20"><span>${item.unit}</span></span></label>`).join('');
@@ -602,6 +675,8 @@ $('exercise').addEventListener('submit', event => {
   message(station.success, true);
   updateNavigation();
   if (station.lab && !experiments[station.lab].before) configureExperiment(station.lab, record);
+  updateHeftCheck(station, record);
+  updateSketch(station.sketch, true);
   updateDebrief(station, record);
 });
 
@@ -670,11 +745,11 @@ const experiments = {
     title: 'Modellflug ansehen', models: () => [jump],
     caption: 'Der gelbgrüne Streifen markiert den Beginn der Landezone bei 4,50 m.',
     label: 'Flugbahn des Snowboarders und Beginn der Landezone.',
-    target: [snow.landingStart, 4.85]
+    target: [snow.landingStart, 5]
   }
 };
 
-function configureExperiment(kind, record) {
+function configureExperiment(kind, record, revised = false) {
   stopAnimation();
   const lab = $('lab');
   experiment = null;
@@ -686,6 +761,10 @@ function configureExperiment(kind, record) {
     return;
   }
   experiment = { ...preset, kind };
+  if (kind === 'landing' && revised) {
+    experiment.target = [snow.revisedStart, preset.target[1]];
+    experiment.caption = `Die Landezone beginnt nach dem Umbau bei ${format(snow.revisedStart)} m. Die Flugbahn bleibt gleich.`;
+  }
   experiment.flights = experiment.models(record);
   experiment.duration = Math.max(...experiment.flights.map(flight => flight.time));
   $('lab-title').textContent = experiment.title;
@@ -693,6 +772,8 @@ function configureExperiment(kind, record) {
   $('step-time').hidden = kind !== 'compare';
   $('lab-time').hidden = kind !== 'compare';
   $('apex').hidden = !experiment.components;
+  $('landing-layout').hidden = kind !== 'landing';
+  $('landing-layout').textContent = revised ? 'Ursprüngliche Landezone zeigen' : 'Landezone näher rücken';
   lab.hidden = false;
   $(preset.before ? 'lab-before' : 'lab-after').append(lab);
   updateCaption();
@@ -721,29 +802,15 @@ function resizePlot() {
 }
 
 function line(points, color, weight = 1, dash = []) {
-  ctx.beginPath();
-  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.strokeStyle = color;
-  ctx.lineWidth = weight;
-  ctx.setLineDash(dash);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  strokePath(ctx, points, color, weight, dash);
 }
 
 function dot([x, y], radius, color) {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
+  paintDot(ctx, [x, y], radius, color);
 }
 
 function arrow([x, y], dx, dy, color) {
-  if (Math.hypot(dx, dy) < 3) return;
-  const end = [x + dx, y + dy];
-  const direction = Math.atan2(dy, dx);
-  line([[x, y], end], color, 2);
-  line([[end[0] - 6 * Math.cos(direction - .5), end[1] - 6 * Math.sin(direction - .5)], end,
-    [end[0] - 6 * Math.cos(direction + .5), end[1] - 6 * Math.sin(direction + .5)]], color, 2);
+  paintArrow(ctx, [x, y], [x + dx, y + dy], color);
 }
 
 function draw() {
@@ -832,6 +899,11 @@ function animate(timestamp) {
       const hit = distance >= experiment.target[0] && distance <= experiment.target[1];
       $('lab-description').textContent = `Der erste Bodenkontakt liegt bei ${format(distance)} m. ${hit ? 'Die Kugel trifft die Zielzone.' : 'Die Kugel landet außerhalb der Zielzone.'}`;
     }
+    if (experiment.kind === 'landing') {
+      const start = experiment.target[0];
+      const offset = jump.distance - start;
+      $('lab-description').textContent = `Bei ${format(jump.distance)} m ist Mika auf Landehöhe. Das sind rund ${Math.round(Math.abs(offset) * 100)} cm ${offset >= 0 ? 'hinter' : 'vor'} dem Beginn der Landezone.`;
+    }
   } else {
     frame = requestAnimationFrame(animate);
   }
@@ -876,6 +948,11 @@ $('apex').addEventListener('click', () => {
   draw();
 });
 
+$('landing-layout').addEventListener('click', () => {
+  if (experiment?.kind !== 'landing') return;
+  configureExperiment('landing', records[active], experiment.target[0] === snow.landingStart);
+});
+
 const triangle = $('triangle');
 const triangleContext = triangle.getContext('2d');
 let alphaSelected = true;
@@ -896,11 +973,201 @@ function trace(context, points) {
   points.forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
 }
 
+function strokePath(context, points, color, weight = 1, dash = []) {
+  trace(context, points);
+  context.strokeStyle = color;
+  context.lineWidth = weight;
+  context.setLineDash(dash);
+  context.stroke();
+  context.setLineDash([]);
+}
+
+function paintDot(context, [x, y], radius, color) {
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fillStyle = color;
+  context.fill();
+}
+
+function paintArrow(context, start, end, color, weight = 2) {
+  const [x, y] = end;
+  const dx = x - start[0];
+  const dy = y - start[1];
+  if (Math.hypot(dx, dy) < 3) return;
+  const direction = Math.atan2(dy, dx);
+  strokePath(context, [start, end], color, weight);
+  strokePath(context, [[x - 7 * Math.cos(direction - .5), y - 7 * Math.sin(direction - .5)], end,
+    [x - 7 * Math.cos(direction + .5), y - 7 * Math.sin(direction + .5)]], color, weight);
+}
+
 function fillShape(context, points, color) {
   trace(context, points);
   context.closePath();
   context.fillStyle = color;
   context.fill();
+}
+
+const sketchCanvas = $('heft-sketch');
+const sketchContext = sketchCanvas.getContext('2d');
+const sketchCopy = {
+  ramp: ['Rampe und Landezone', 'Seitenansicht. Die Absprungkante liegt h = 1,20 m über der Landehöhe. Der Pfeil v₀ zeigt beim Start 15° nach oben. Der Beginn der Landezone liegt 4,50 m waagerecht von der Rampenkante entfernt.'],
+  prediction: ['Zwei Starts aus gleicher Höhe', 'A und B starten an derselben Tischkante und in gleicher Höhe. Der längere Startpfeil in B steht für die größere waagerechte Geschwindigkeit.'],
+  compare: ['Zwei Flugbahnen im gleichen Moment', 'Die markierten Punkte auf den Flugbahnen zeigen denselben Zeitpunkt. Beide Kugeln sind gleich hoch. B ist weiter rechts und hat auch den weiter entfernten Auftreffpunkt.'],
+  separation: ['Waagerechter Wurf und Teilbewegungen', 'Der Punkt P liegt in beiden Bewegungsrichtungen beim selben Zeitpunkt t. Die gestrichelten Linien zeigen seinen waagerechten Ort x(t) und seine Höhe y(t).'],
+  components: ['Startdreieck und Scheitelpunkt', 'Am Start liegt der Winkel α zwischen v₀ und der waagerechten Komponente v₀ₓ. Am Scheitelpunkt S bleibt vₓ erhalten. Die Beschleunigung zeigt nach unten.'],
+  landing: ['Flugbahn zur ursprünglichen Landezone', 'Ergänze in deiner Heftskizze den Landepunkt auf der Linie y = 0, sobald du ihn berechnet hast.']
+};
+
+function sketchText(text, x, y, color = '#eff5fd', align = 'left') {
+  sketchContext.font = '650 17px system-ui, sans-serif';
+  sketchContext.fillStyle = color;
+  sketchContext.textAlign = align;
+  sketchContext.fillText(text, x, y);
+}
+
+function updateSketch(kind, solved) {
+  $('sketch').hidden = !kind || !sketchContext;
+  if (!kind || !sketchContext) return;
+  const [title, caption] = sketchCopy[kind];
+  $('sketch-title').textContent = title;
+  $('sketch-caption').textContent = kind === 'landing' && solved
+    ? `Der Landepunkt der ursprünglichen Modellbahn liegt bei ${format(jump.distance)} m. Er liegt vor dem Beginn der ursprünglichen Landezone.`
+    : caption;
+  const c = sketchContext;
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  c.clearRect(0, 0, 480, 244);
+  if (kind === 'ramp' || kind === 'landing') drawRampSketch(kind === 'landing' && solved);
+  if (kind === 'prediction') drawPredictionSketch();
+  if (kind === 'compare' || kind === 'separation') drawTableSketch(kind === 'compare');
+  if (kind === 'components') drawComponentsSketch();
+}
+
+function drawRampSketch(showLanding) {
+  const c = sketchContext;
+  const p = (x, y) => [96 + x * 68, 187 - y * 82];
+  const start = p(0, snow.height);
+  const [zoneX, ground] = p(snow.landingStart, 0);
+  const gray = '#8299b6';
+  fillShape(c, [[16,110], start, [120,ground], [16,ground]], '#22354e');
+  strokePath(c, [[16,110], start, [120,ground]], gray, 2);
+  paintArrow(c, [96,ground], [96,23], gray);
+  paintArrow(c, [17,ground], [464,ground], gray);
+  sketchText('y', 108, 27);
+  sketchText('x', 452, 212);
+  sketchText('y = 0', 13, 209);
+  paintArrow(c, start, [168,start[1] - 19], blue, 3);
+  sketchText('v₀', 171, start[1] - 21, blue);
+  sketchText('α = 15°', 136, 110, blue);
+  strokePath(c, [[95,start[1]],[135,start[1]]], gray, 1, [3,3]);
+  strokePath(c, [[59,start[1]],[59,ground]], orange, 2);
+  strokePath(c, [[54,start[1]],[65,start[1]]], orange, 2);
+  strokePath(c, [[54,ground],[65,ground]], orange, 2);
+  sketchText('h = 1,20 m', 13, 154, orange);
+  strokePath(c, [[zoneX,ground],[457,ground]], green, 5);
+  strokePath(c, [[zoneX,ground - 19],[zoneX,ground + 17]], green, 2);
+  sketchText('Landezone', 457, 159, green, 'right');
+  strokePath(c, [[96,211],[zoneX,211]], gray, 1.5);
+  strokePath(c, [[96,206],[96,216]], gray, 1.5);
+  strokePath(c, [[zoneX,206],[zoneX,216]], gray, 1.5);
+  sketchText('xZ = 4,50 m', (96 + zoneX) / 2, 233, green, 'center');
+  if (showLanding) {
+    const points = Array.from({ length: 41 }, (_, i) => p(...jump.point(jump.time * i / 40)));
+    const end = p(jump.distance, 0);
+    strokePath(c, points, blue, 2.5);
+    paintDot(c, end, 5, blue);
+    strokePath(c, [end,[end[0] - 18,ground - 26],[end[0] - 43,ground - 26]], blue, 1.5);
+    sketchText(`xL ≈ ${format(jump.distance)} m`, end[0] - 50, ground - 20, blue, 'right');
+  }
+}
+
+function drawPredictionSketch() {
+  const c = sketchContext;
+  const gray = '#8299b6';
+  for (const [left, name, arrowLength, color] of [[88,'A',69,blue],[306,'B',104,orange]]) {
+    strokePath(c, [[left - 48,97],[left,97],[left,188]], gray, 2.5);
+    strokePath(c, [[left - 58,188],[left + 135,188]], gray, 2);
+    paintArrow(c, [left,92], [left + arrowLength,92], color, 3);
+    paintDot(c, [left,92], 4, color);
+    sketchText(`${name} · v₀`, left + arrowLength * .55, 75, color, 'center');
+    strokePath(c, [[left-21,101],[left-21,184]], gray, 1.5, [5,4]);
+    sketchText('h', left - 36, 144);
+  }
+  sketchText('y = 0', 239, 218, '#b6c4d9', 'center');
+}
+
+function drawTableSketch(compare) {
+  const c = sketchContext;
+  const gray = '#8299b6';
+  const p = (x, y) => [88 + 360 * x, 187 - 135 * y];
+  const start = p(0, tableHeight);
+  paintArrow(c, [88,187], [453,187], gray);
+  paintArrow(c, [88,187], [88,28], gray);
+  strokePath(c, [[21,start[1]],start], gray, 2.5);
+  sketchText('y', 101, 34);
+  sketchText('x', 445, 214);
+  sketchText('h', 52, 126);
+  strokePath(c, [[72,start[1]],[72,187]], gray, 1.5, [3,4]);
+  const speeds = compare ? measured.speeds : [targetDistance / tableTime];
+  const flights = speeds.map(speed => flightModel(tableHeight, speed));
+  const probe = tableTime * .68;
+  flights.forEach((flight, i) => {
+    const color = i ? orange : blue;
+    const samples = Array.from({ length: 32 }, (_, j) => p(...flight.point(tableTime * j / 31)));
+    strokePath(c, samples, color, 2.5, i ? [7,4] : []);
+    paintDot(c, p(...flight.point(probe)), 4.5, color);
+    if (compare) {
+      const end = p(flight.distance, 0);
+      paintDot(c, end, 5, color);
+      sketchText(i ? 'B' : 'A', end[0], 213, color, 'center');
+    }
+  });
+  if (compare) {
+    const marks = flights.map(flight => p(...flight.point(probe)));
+    strokePath(c, marks, '#c2d0e0', 2, [4,4]);
+    sketchText('gleiche Höhe', (marks[0][0] + marks[1][0]) / 2, marks[0][1] - 12, '#eff5fd', 'center');
+    sketchText('tA = tB', 240, 235, '#b6c4d9', 'center');
+    return;
+  }
+  const [px, py] = p(...flights[0].point(probe));
+  const [targetX] = p(targetDistance, 0);
+  strokePath(c, [[88,py],[px,py],[px,187]], orange, 1.8, [5,4]);
+  paintArrow(c, start, [154,start[1]], blue, 2);
+  sketchText('v₀', 155, start[1] - 8, blue);
+  sketchText('P', px + 9, py - 9, blue);
+  sketchText('y(t)', 41, py + 18, orange);
+  sketchText('x(t)', px, 211, orange, 'center');
+  paintDot(c, [targetX,187], 4.5, green);
+  sketchText('xZ', targetX, 215, green, 'center');
+}
+
+function drawComponentsSketch() {
+  const c = sketchContext;
+  const start = [44,154];
+  const corner = [239,start[1]];
+  const end = [corner[0], start[1] - (corner[0] - start[0]) * Math.tan(snow.angle * Math.PI / 180)];
+  paintArrow(c, start, end, '#eff5fd', 2.5);
+  paintArrow(c, start, corner, blue, 2.5);
+  paintArrow(c, corner, end, orange, 2.5);
+  strokePath(c, [[corner[0] - 11,corner[1]],[corner[0] - 11,corner[1] - 11],[corner[0],corner[1] - 11]], '#8299b6');
+  c.beginPath();
+  c.arc(...start, 49, -snow.angle * Math.PI / 180, 0);
+  c.strokeStyle = green;
+  c.lineWidth = 2;
+  c.stroke();
+  sketchText('α', 102, 144, green);
+  sketchText('v₀', 146, 106);
+  sketchText('v₀ₓ', 146, 177, blue, 'center');
+  sketchText('v₀ᵧ', 249, 131, orange);
+  strokePath(c, [[289,53],[289,200]], '#354359', 1.5, [5,4]);
+  paintDot(c, [342,118], 5, blue);
+  paintArrow(c, [342,118], [436,118], blue, 2.5);
+  paintArrow(c, [342,118], [342,176], orange, 2);
+  sketchText('S', 330, 102);
+  sketchText('vₓ', 415, 101, blue);
+  sketchText('vᵧ = 0', 359, 151);
+  sketchText('aᵧ = −g', 356, 179, orange);
+  sketchText('Absprung', 144, 217, '#b6c4d9', 'center');
+  sketchText('Scheitelpunkt', 379, 217, '#b6c4d9', 'center');
 }
 
 function drawTriangle() {
